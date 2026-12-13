@@ -8,19 +8,26 @@ Instalé WordPress en una instancia EC2 con Apache, MySQL y PHP. [Enunciado de l
 
 En AWS comprobé que el grupo de seguridad permitía SSH (22) desde mi IP y HTTP (80) y HTTPS (443) para la web.
 
-**En mi equipo ·** Cambio `CLAVE.pem` e `IP_PUBLICA` por mi clave y la IP de EC2.
+En **Visual Studio Code**, abro **Terminal → New Terminal**. Si aparece `PS>`, entro por SSH desde esa terminal integrada.
 
-~~~bash
-ssh -i ~/.ssh/CLAVE.pem ubuntu@IP_PUBLICA
+~~~powershell
+ssh Docker-Despliegue
 ~~~
 
-**En EC2 ·** Instalo las herramientas y entro en la carpeta del repositorio. Continúo en esta misma sesión SSH para conservar las variables que voy definiendo.
+Si todavía no tengo el alias, abro PowerShell en la carpeta de la clave y uso `ssh -i .\vockey.pem ubuntu@IP_PUBLICA`. Sustituyo `IP_PUBLICA` por la IP de mi EC2. Si ya estoy en una ventana **SSH: Docker-Despliegue**, empiezo directamente con los bloques de Ubuntu.
+
+**A partir de aquí, todos los bloques Bash van en la terminal integrada de VS Code, dentro de Ubuntu.** Mantengo la misma sesión para conservar variables como `$ip` y `$domain`.
+
+**En EC2 ·** Instalo las herramientas y entro en la carpeta del repositorio.
 
 ~~~bash
 sudo apt update
-sudo apt install -y git curl dnsutils
-git clone https://github.com/Nasvil-exp/Pr-ctica-1.6.git Practica1.6
-cd Practica1.6
+sudo apt install -y git curl dnsutils nano
+if [ ! -d "$HOME/Practica1.6/.git" ]; then
+  git clone https://github.com/Nasvil-exp/Pr-ctica-1.6.git "$HOME/Practica1.6"
+fi
+cd "$HOME/Practica1.6"
+pwd
 ~~~
 
 **Obtener la IP y el dominio ·** Consulto los metadatos de AWS. Guardo la IP en `$ip` y el dominio de nip.io en `$domain`.
@@ -35,6 +42,8 @@ domain=practica16.${ip//./-}.nip.io
 printf 'IP: %s\nDominio: %s\n' "$ip" "$domain"
 hostname
 ~~~
+
+![Sesión SSH y carpeta de la práctica comprobadas en la terminal integrada de VS Code](capturas/conexion-y-repo-16.png)
 
 ## 2. Instalar y comprobar Apache, MySQL y PHP
 
@@ -58,10 +67,10 @@ sudo apache2ctl -M | grep rewrite
 
 ## 3. Configurar e instalar WordPress por HTTP
 
-**Preparar las variables ·** En una instalación nueva, copio [la plantilla](scripts/.env.example). En `nano` relleno `WORDPRESS_DB_PASSWORD`, `WORDPRESS_ADMIN_PASSWORD`, `WORDPRESS_ADMIN_EMAIL`, `LETS_ENCRYPT_EMAIL` y `LETS_ENCRYPT_DOMAIN`. Para el dominio uso el valor del paso 1. Guardo con `Ctrl+O`, `Enter` y `Ctrl+X`.
+**Preparar las variables ·** En una instalación nueva, copio [la plantilla](scripts/.env.example). En `nano` relleno `WORDPRESS_DB_PASSWORD`, `WORDPRESS_ADMIN_PASSWORD`, `WORDPRESS_ADMIN_EMAIL`, `LETS_ENCRYPT_EMAIL` y `LETS_ENCRYPT_DOMAIN`. Para `LETS_ENCRYPT_DOMAIN` uso solo el valor de `$domain` del paso 1, sin `https://`. Para los dos correos uso mi dirección. Guardo con `Ctrl+O`, `Enter` y `Ctrl+X`.
 
 ~~~bash
-cp scripts/.env.example scripts/.env
+test -f scripts/.env || cp scripts/.env.example scripts/.env
 chmod 600 scripts/.env
 sed -i "s|^WORDPRESS_URL=.*|WORDPRESS_URL=http://$ip|" scripts/.env
 nano scripts/.env
@@ -90,6 +99,8 @@ sudo bash scripts/deploy_wordpress_root_directory.sh
 ~~~bash
 curl -I "http://$ip/"
 ~~~
+
+![Portada de WordPress por HTTP en la instalación inicial](capturas/Captura2.png)
 
 ## 4. Activar HTTPS
 
@@ -120,6 +131,8 @@ sudo bash scripts/deploy_wordpress_root_directory.sh
 ~~~
 
 </details>
+
+![Comprobación de DNS, redirección HTTP y respuesta HTTPS en la terminal integrada de VS Code](capturas/wordpress-y-https-16.png)
 
 ## 5. Comprobar la web y el certificado
 
@@ -162,6 +175,7 @@ sudo openssl x509 -in "/etc/letsencrypt/live/$domain/fullchain.pem" \
 ~~~
 
 ![Entrada abierta mediante su enlace permanente](capturas/Captura3.png)
+![Formulario de inicio de sesión de WordPress por HTTPS](capturas/Captura4.png)
 ![Certificado instalado en Apache](capturas/Captura5.png)
 
 <details>
